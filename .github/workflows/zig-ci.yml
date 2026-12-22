@@ -1,0 +1,9 @@
+- name: Select Zig version from build.zig.zon
+  shell: bash
+  run: |
+    if grep -qE '\.minimum_zig_version\s*=\s*"0\.17' build.zig.zon 2>/dev/null; then
+      echo "/Users/bit/.local/zig/0.17" >> "$GITHUB_PATH"
+    else
+      echo "/Users/bit/.local/zig/0.16" >> "$GITHUB_PATH"
+    fi
+    zig version

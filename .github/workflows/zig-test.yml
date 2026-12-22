@@ -1,14 +1,13 @@
 name: Zig Test (Nickel)
 
 on:
-  pull_request:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_call:
+    inputs:
+      zig_path_base:
+        description: "Base directory on runner containing versioned Zig binaries"
+        required: false
+        type: string
+        default: "/Users/bit/.local/zig"
 
 jobs:
   test:
@@ -21,9 +20,9 @@ jobs:
         shell: bash
         run: |
           if grep -qE '\.minimum_zig_version\s*=\s*"0\.17' build.zig.zon 2>/dev/null; then
-            echo "/Users/bit/.local/zig/0.17" >> "$GITHUB_PATH"
+            echo "${{ inputs.zig_path_base }}/0.17" >> "$GITHUB_PATH"
           elif grep -qE '\.minimum_zig_version\s*=\s*"0\.16' build.zig.zon 2>/dev/null; then
-            echo "/Users/bit/.local/zig/0.16" >> "$GITHUB_PATH"
+            echo "${{ inputs.zig_path_base }}/0.16" >> "$GITHUB_PATH"
           else
             echo "Unrecognized or missing minimum_zig_version in build.zig.zon"
             exit 1

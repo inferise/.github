@@ -1,0 +1,36 @@
+name: Zig Test (Nickel)
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: [self-hosted, macOS, ARM64, xcode-27.3, m4-mini]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Zig version from build.zig.zon
+        shell: bash
+        run: |
+          if grep -qE '\.minimum_zig_version\s*=\s*"0\.17' build.zig.zon 2>/dev/null; then
+            echo "/Users/bit/.local/zig/0.17" >> "$GITHUB_PATH"
+          elif grep -qE '\.minimum_zig_version\s*=\s*"0\.16' build.zig.zon 2>/dev/null; then
+            echo "/Users/bit/.local/zig/0.16" >> "$GITHUB_PATH"
+          else
+            echo "Unrecognized or missing minimum_zig_version in build.zig.zon"
+            exit 1
+          fi
+
+      - name: Verify Zig toolchain
+        run: zig version
+
+      - name: Run Zig tests
+        run: zig build test

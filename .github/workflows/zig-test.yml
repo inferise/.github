@@ -31,5 +31,21 @@ jobs:
       - name: Verify Zig toolchain
         run: zig version
 
+      - name: Sync sibling dependency branches
+        shell: bash
+        run: |
+          BRANCH="${GITHUB_BASE_REF:-$GITHUB_REF_NAME}"
+          if [ -z "$BRANCH" ] || [ "$BRANCH" = "main" ]; then
+            exit 0
+          fi
+          for dir in ../*; do
+            if [ -d "$dir/.git" ] && [ "$(basename "$dir")" != "${GITHUB_REPOSITORY##*/}" ]; then
+              echo "Checking $dir for branch $BRANCH..."
+              git -C "$dir" fetch origin "$BRANCH" 2>/dev/null || continue
+              git -C "$dir" checkout "$BRANCH"
+              git -C "$dir" pull --ff-only origin "$BRANCH"
+            fi
+          done
+
       - name: Run Zig tests
         run: zig build test

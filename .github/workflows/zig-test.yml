@@ -14,7 +14,7 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64, xcode-27.3, m4-mini]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Select Zig version from build.zig.zon
         shell: bash

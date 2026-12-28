@@ -48,4 +48,24 @@ jobs:
           done
 
       - name: Run Zig tests
-        run: zig build test
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! zig build test 2>&1 | tee /tmp/zig-test.log; then
+            if grep -q "re-run zig build" /tmp/zig-test.log; then
+              echo "Dependencies bootstrapped; re-syncing sibling branches and re-running zig build test..."
+              BRANCH="${GITHUB_BASE_REF:-$GITHUB_REF_NAME}"
+              if [ -n "$BRANCH" ] && [ "$BRANCH" != "main" ]; then
+                for dir in ../*; do
+                  if [ -d "$dir/.git" ] && [ "$(basename "$dir")" != "${GITHUB_REPOSITORY##*/}" ]; then
+                    git -C "$dir" fetch origin "$BRANCH" 2>/dev/null || continue
+                    git -C "$dir" checkout "$BRANCH"
+                    git -C "$dir" pull --ff-only origin "$BRANCH"
+                  fi
+                done
+              fi
+              zig build test
+            else
+              exit 1
+            fi
+          fi
